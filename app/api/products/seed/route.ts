@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/security/auth-guards";
+import { logger } from "@/lib/logger";
 import {
   clearAllProducts,
   createProductRecord,
@@ -7,6 +8,7 @@ import {
   listProducts,
   updateProductById,
 } from "@/lib/data/products";
+import { updateProductStockById } from "@/lib/data/stock";
 import {
   isSupabaseConfigured,
   SupabaseConfigError,
@@ -677,7 +679,7 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
-    console.error("Error seeding products:", error);
+    logger.error("Error seeding products:", error);
     return NextResponse.json(
       { error: "Failed to seed products" },
       { status: 500 }
@@ -724,7 +726,7 @@ export async function DELETE(request: NextRequest) {
         { status: 503 }
       );
     }
-    console.error("Error clearing products:", error);
+    logger.error("Error clearing products:", error);
     return NextResponse.json(
       { error: "Failed to clear products" },
       { status: 500 }
@@ -782,9 +784,9 @@ export async function PUT(request: NextRequest) {
           images: productData.images,
           description: productData.description,
           tags: productData.tags,
-          stock: updatedStock,
           isFeatured: productData.isFeatured,
         });
+        await updateProductStockById(existingProduct._id.toString(), updatedStock);
         updatedCount++;
       }
     }
@@ -801,7 +803,7 @@ export async function PUT(request: NextRequest) {
         { status: 503 }
       );
     }
-    console.error("Error updating products:", error);
+    logger.error("Error updating products:", error);
     return NextResponse.json(
       { error: "Failed to update products" },
       { status: 500 }
